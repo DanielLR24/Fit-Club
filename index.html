@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Upper Body Tracker</title>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--text:#f3f6fb;--muted:#a8b5c8;--accent:#60a5fa;--green:#34d399;--line:#2a3a52;--orange:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#101b2d,#080e19 70%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+.wrap{width:min(920px,100%);margin:auto;padding:22px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#60a5fa,#34d399);display:grid;place-items:center;color:#07111f;font-size:22px;font-weight:900}
+h1{font-size:clamp(22px,5vw,30px);margin:0;letter-spacing:-.7px}.sub{color:var(--muted);font-size:13px;margin-top:3px}
+button{font:inherit;border:0;border-radius:11px;padding:11px 14px;background:var(--accent);color:#07111f;font-weight:750;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.danger{background:#4b2028;color:#fecdd3}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat,.panel{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:17px;padding:16px}
+.stat .value{font-size:27px;font-weight:850;letter-spacing:-1px}.stat .label{font-size:12px;color:var(--muted);margin-top:2px}
+.panel{margin-bottom:15px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+h2{font-size:18px;margin:0}.date{color:var(--muted);font-size:13px}
+.progress{height:9px;background:#26364d;border-radius:20px;overflow:hidden;margin:10px 0 5px}.progress>div{height:100%;background:linear-gradient(90deg,#60a5fa,#34d399);width:0%;transition:width .2s}
+.progress-label{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.exercise{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.exercise:first-of-type{border-top:0}.num{height:36px;width:36px;border-radius:11px;background:var(--panel2);display:grid;place-items:center;color:var(--accent);font-weight:800}
+.exercise.done .num{background:#123d35;color:var(--green)}
+.ex-title{font-weight:750}.ex-meta{font-size:12px;color:var(--muted);margin-top:3px}
+.check{width:25px;height:25px;accent-color:#34d399;cursor:pointer}
+.small-input{width:72px;padding:8px;border-radius:9px;border:1px solid var(--line);background:#0c1626;color:var(--text);text-align:center}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+textarea,input[type="text"]{width:100%;border:1px solid var(--line);background:#0c1626;color:var(--text);border-radius:11px;padding:11px;font:inherit}
+textarea{min-height:75px;resize:vertical}
+.history-item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.history-item:first-of-type{border-top:0}.muted{color:var(--muted)}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#123d35;color:#6ee7b7;white-space:nowrap}
+.notice{font-size:12px;line-height:1.5;color:var(--muted);background:#17263a;border-radius:12px;padding:12px;margin-top:12px}
+footer{text-align:center;color:#718096;font-size:11px;margin-top:22px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(3,1fr);gap:8px}.stat{padding:12px}.stat .value{font-size:22px}.exercise{grid-template-columns:36px 1fr auto;gap:9px}.wrap{padding:17px 12px 35px}header{align-items:flex-start;flex-direction:column}.exercise .small-input{width:60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">U</div><div><h1>Upper Body Tracker</h1><div class="sub">Same full upper-body routine. Track your progress every session.</div></div></div>
+  <button class="secondary" id="todayBtn">Go to today</button>
+</header>
+
+<section class="grid">
+  <div class="stat"><div class="value" id="streak">0</div><div class="label">Day streak</div></div>
+  <div class="stat"><div class="value" id="sessions">0</div><div class="label">Total sessions</div></div>
+  <div class="stat"><div class="value" id="totalDone">0%</div><div class="label">Today's workout</div></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><div><h2 id="dayHeading">Today's workout</h2><div class="date" id="dateLabel"></div></div><input type="date" id="workoutDate" class="small-input" style="width:145px"></div>
+  <div class="progress"><div id="progressBar"></div></div>
+  <div class="progress-label"><span id="progressText">0 of 8 exercises completed</span><span id="progressPct">0%</span></div>
+  <div id="exerciseList"></div>
+  <div class="controls">
+    <button id="saveBtn">Save workout</button>
+    <button class="secondary" id="resetBtn">Reset this day</button>
+  </div>
+  <div class="notice"><strong>Progression:</strong> Keep the same exercises. When you can complete every set with controlled form, add 1–2 reps or a small amount of safe backpack resistance. Do not increase everything at once.</div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Session notes</h2><span class="date">Optional</span></div>
+  <textarea id="notes" placeholder="How did it feel? Record reps, backpack load, energy or anything you want to remember..."></textarea>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Progress history</h2><button class="secondary" id="exportBtn">Export data</button></div>
+  <div id="historyList" class="muted">Your saved workouts will appear here.</div>
+  <div class="controls"><button class="secondary" id="importBtn">Import backup</button><button class="danger" id="clearBtn">Delete all data</button><input type="file" id="importFile" accept="application/json" hidden></div>
+</section>
+
+<section class="panel">
+  <h2>Exercise guide</h2>
+  <div class="notice">
+    <strong>Push-ups:</strong> Keep your body in a straight line and lower under control.<br><br>
+    <strong>Close-grip push-ups:</strong> Keep hands around shoulder width or slightly narrower; avoid forcing your wrists.<br><br>
+    <strong>Crunches:</strong> Lift your shoulders gently; do not pull your neck.<br><br>
+    <strong>Plank:</strong> Keep your body straight and brace your stomach. Stop when your hips sag.<br><br>
+    <strong>Backpack rows:</strong> Hinge at the hips, keep your back neutral and pull the bag towards your waist.<br><br>
+    <strong>Backpack curls:</strong> Keep elbows near your sides and avoid swinging.<br><br>
+    <strong>Shoulder press:</strong> Only use a light, securely packed bag with no loose or shifting bricks. If it feels unstable, skip this exercise rather than pressing it overhead.<br><br>
+    <strong>Wrist curls:</strong> Support your forearms on your thighs and move only your wrists.
+  </div>
+  <div class="notice"><strong>Recovery matters:</strong> Use hard strength sessions on non-consecutive days at first. On other days, do an easier technique session or rest. Muscle growth needs recovery. If you have pain, stop the exercise.</div>
+</section>
+<footer>Your workout data is saved in this browser on this device. Export a backup before clearing browser data or changing devices.</footer>
+</div>
+<script>
+//The same full upper-body routine is shown for every selected date.
+const EXERCISES = [
+  {name:"Standard push-ups",target:"2 sets × 8–10 reps",sets:2,reps:"8–10",unit:"reps"},
+  {name:"Close-grip push-ups",target:"2 sets × 5–8 reps",sets:2,reps:"5–8",unit:"reps"},
+  {name:"Crunches",target:"2 sets × 15 reps",sets:2,reps:"15",unit:"reps"},
+  {name:"Plank",target:"2 sets × 20–30 seconds",sets:2,reps:"20–30",unit:"seconds"},
+  {name:"Backpack rows",target:"2 sets × 12 reps",sets:2,reps:"12",unit:"reps"},
+  {name:"Backpack bicep curls",target:"2 sets × 12 reps",sets:2,reps:"12",unit:"reps"},
+  {name:"Backpack shoulder press",target:"2 sets × 10 reps",sets:2,reps:"10",unit:"reps"},
+  {name:"Backpack wrist curls",target:"2 sets × 15 reps",sets:2,reps:"15",unit:"reps"}
+];
+//Workout records are stored locally in this browser.
+const KEY="upperBodyTracker_v1";
+let data=loadData();
+let selectedDate=localDate();
+
+function localDate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function loadData(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));}
+function blankSession(){return {completed:EXERCISES.map(()=>false),values:EXERCISES.map(e=>e.reps),notes:""};}
+function sessionFor(date){return data[date]||blankSession();}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+//Refresh the workout screen, progress bar and exercise controls.
+function render(){
+  const s=sessionFor(selectedDate);
+  document.getElementById("workoutDate").value=selectedDate;
+  document.getElementById("dateLabel").textContent=new Date(selectedDate+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+  document.getElementById("dayHeading").textContent=selectedDate===localDate()?"Today's workout":"Workout";
+  document.getElementById("notes").value=s.notes||"";
+  const done=s.completed.filter(Boolean).length, pct=Math.round(done/EXERCISES.length*100);
+  document.getElementById("progressBar").style.width=pct+"%";
+  document.getElementById("progressText").textContent=`${done} of ${EXERCISES.length} exercises completed`;
+  document.getElementById("progressPct").textContent=pct+"%";
+  document.getElementById("totalDone").textContent=pct+"%";
+  document.getElementById("exerciseList").innerHTML=EXERCISES.map((e,i)=>`
+    <div class="exercise ${s.completed[i]?"done":""}">
+      <div class="num">${i+1}</div>
+      <div><div class="ex-title">${e.name}</div><div class="ex-meta">${e.target}</div></div>
+      <div style="display:flex;align-items:center;gap:9px"><input aria-label="${e.name} target" class="small-input" data-value="${i}" value="${escapeHtml(s.values[i]||e.reps)}"><input class="check" type="checkbox" aria-label="Mark ${e.name} complete" data-check="${i}" ${s.completed[i]?"checked":""}></div>
+    </div>`).join("");
+  document.querySelectorAll("[data-check]").forEach(el=>el.addEventListener("change",e=>{const i=Number(e.target.dataset.check);const current=sessionFor(selectedDate);current.completed[i]=e.target.checked;data[selectedDate]=current;persist();render();}));
+  document.querySelectorAll("[data-value]").forEach(el=>el.addEventListener("change",e=>{const i=Number(e.target.dataset.value);const current=sessionFor(selectedDate);current.values[i]=e.target.value;data[selectedDate]=current;persist();}));
+  updateStats();renderHistory();
+}
+//Calculate completed sessions and the current consecutive-day streak.
+function updateStats(){
+  const dates=Object.keys(data).filter(d=>data[d].completed&&data[d].completed.some(Boolean)).sort();
+  document.getElementById("sessions").textContent=dates.length;
+  let streak=0, cursor=new Date(localDate()+"T12:00:00");
+  let todayDone=data[localDate()]?.completed?.some(Boolean);
+  if(!todayDone)cursor.setDate(cursor.getDate()-1);
+  while(true){const key=`${cursor.getFullYear()}-${String(cursor.getMonth()+1).padStart(2,"0")}-${String(cursor.getDate()).padStart(2,"0")}`;if(data[key]?.completed?.some(Boolean)){streak++;cursor.setDate(cursor.getDate()-1);}else break;}
+  document.getElementById("streak").textContent=streak;
+}
+function renderHistory(){
+  const dates=Object.keys(data).filter(d=>data[d].completed&&data[d].completed.some(Boolean)).sort().reverse().slice(0,12);
+  const el=document.getElementById("historyList");
+  if(!dates.length){el.textContent="Your saved workouts will appear here.";return;}
+  el.innerHTML=dates.map(d=>{const s=data[d],n=s.completed.filter(Boolean).length;return `<div class="history-item"><div><strong>${new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}</strong><div class="muted">${n}/${EXERCISES.length} exercises · ${escapeHtml(s.notes||"No notes")}</div></div><span class="tag">${Math.round(n/EXERCISES.length*100)}%</span></div>`;}).join("");
+}
+document.getElementById("saveBtn").addEventListener("click",()=>{const s=sessionFor(selectedDate);s.notes=document.getElementById("notes").value;document.querySelectorAll("[data-value]").forEach(el=>s.values[Number(el.dataset.value)]=el.value);data[selectedDate]=s;persist();render();alert("Workout saved on this device.");});
+document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("Reset this date's workout?")){delete data[selectedDate];persist();render();}});
+document.getElementById("workoutDate").addEventListener("change",e=>{selectedDate=e.target.value||localDate();render();});
+document.getElementById("todayBtn").addEventListener("click",()=>{selectedDate=localDate();render();});
+document.getElementById("notes").addEventListener("input",e=>{const s=sessionFor(selectedDate);s.notes=e.target.value;data[selectedDate]=s;persist();});
+//Let the user download a backup before changing devices or clearing browser data.
+document.getElementById("exportBtn").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="upper-body-workout-backup.json";a.click();URL.revokeObjectURL(a.href);});
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||typeof imported!=="object")throw new Error();data={...data,...imported};persist();render();alert("Backup imported.");}catch(err){alert("That file could not be imported.");}e.target.value="";});
+document.getElementById("clearBtn").addEventListener("click",()=>{if(confirm("Delete ALL workout history and notes from this browser? Export a backup first if you want to keep them.")){data={};persist();render();}});
+render();
+</script>
+</body>
+</html>
